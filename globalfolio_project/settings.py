@@ -11,14 +11,14 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-omniinvest-local-dev-
 DEBUG = False
 
 # Replace 'yourusername' with your actual PythonAnywhere username
-ALLOWED_HOSTS = [
-    'globalfolio.pythonanywhere.com',
-    'localhost',
-    '127.0.0.1',
-]
+ALLOWED_HOSTS = [".onrender.com", "localhost", "127.0.0.1"]
+
+render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if render_host:
+    ALLOWED_HOSTS.append(render_host)
 
 CSRF_TRUSTED_ORIGINS = [
-    'https://globalfolio.pythonanywhere.com',
+    "https://globalfolio.onrender.com",
 ]
 
 # Optional: Support for your custom domain (e.g., omniinvest.me) if upgraded later
