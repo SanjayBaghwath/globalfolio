@@ -1,0 +1,488 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniInvest | Global Multi-Currency Portfolio Tracker</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Django Static CSS Link -->
+  <link rel="stylesheet" href="{% static 'portfolio/styles.css' %}">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="#" class="logo">
+        <div class="logo-icon"><i class="fa-solid fa-chart-line"></i></div>
+        <span class="logo-text">Omni<span>Invest</span></span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#coverage">Markets</a>
+        <a href="#preview">Preview</a>
+      </nav>
+
+      <div class="nav-actions">
+        {% if user.is_authenticated %}
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <!-- Profile Avatar Clickable Icon -->
+            <div id="openAvatarModal" style="cursor: pointer; width: 40px; height: 40px;" title="Click to manage profile picture">
+              <img id="navAvatarImg" 
+                   src="{{ user.profile.avatar.url|default:'/media/profile_images/default.png' }}" 
+                   style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #2563eb;" 
+                   alt="User Avatar">
+            </div>
+            <span class="btn btn-outline">Hi, {{ user.first_name|default:user.username }}</span>
+            <a href="{% url 'logout' %}" class="btn btn-primary">Sign Out</a>
+          </div>
+        {% else %}
+          <button class="btn btn-outline" id="openSignin">Sign In</button>
+          <button class="btn btn-primary" id="openSignup">Create Free Account</button>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Database Assets Banner Section (Paginated) -->
+  <section id="assets-section" style="margin-top: 80px; background-color: #111827; color: #10B981; padding: 24px 20px; text-align: center; border-bottom: 2px solid #10B981;">
+    <h2 style="margin: 0 0 6px 0; font-size: 22px; color: #ffffff;">My Database Assets</h2>
+    
+    {% if page_obj.paginator.count > 0 %}
+      <p style="margin: 0 0 14px 0; font-size: 13px; color: #9ca3af;">
+        Showing <strong>{{ page_obj.start_index }}</strong>–<strong>{{ page_obj.end_index }}</strong> of <strong>{{ page_obj.paginator.count }}</strong> total records
+      </p>
+    {% endif %}
+
+    <div style="background: #1f2937; padding: 14px; border-radius: 8px; max-width: 720px; margin: 0 auto; border: 1px solid #374151;">
+      <ul style="list-style: none; padding: 0; margin: 0; font-size: 15px;">
+        {% for asset in page_obj %}
+          <li style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; border-bottom: 1px solid #374151; padding-bottom: 8px; text-align: left;">
+            <div>
+              <span style="color: #ffffff; font-weight: 600;">{{ asset.name }}</span>
+              <span style="font-size: 12px; background: #374151; color: #d1d5db; padding: 2px 8px; border-radius: 999px; margin-left: 6px;">{{ asset.category }}</span>
+              <div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">User: {{ asset.user.username }}</div>
+            </div>
+            <div style="font-weight: 700; color: #10B981; font-size: 16px;">
+              ${{ asset.amount_usd }}
+            </div>
+          </li>
+        {% empty %}
+          <li style="color: #EF4444; padding: 10px 0;">No assets found in the database.</li>
+        {% endfor %}
+      </ul>
+
+      <!-- Pagination Controls -->
+      {% if page_obj.has_other_pages %}
+        <nav aria-label="Assets pagination" style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #374151;">
+          
+          <!-- First & Previous Buttons -->
+          {% if page_obj.has_previous %}
+            <a href="?page=1#assets-section" style="padding: 6px 10px; background: #374151; color: #ffffff; border-radius: 6px; text-decoration: none; font-size: 13px;">&laquo; First</a>
+            <a href="?page={{ page_obj.previous_page_number }}#assets-section" style="padding: 6px 12px; background: #374151; color: #ffffff; border-radius: 6px; text-decoration: none; font-size: 13px;">Previous</a>
+          {% else %}
+            <span style="padding: 6px 10px; background: #111827; color: #4b5563; border-radius: 6px; font-size: 13px; cursor: not-allowed;">&laquo; First</span>
+            <span style="padding: 6px 12px; background: #111827; color: #4b5563; border-radius: 6px; font-size: 13px; cursor: not-allowed;">Previous</span>
+          {% endif %}
+
+          <!-- Page Numbers -->
+          {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+              <span style="padding: 6px 12px; background: #10B981; color: #111827; font-weight: 700; border-radius: 6px; font-size: 13px;">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+              <a href="?page={{ num }}#assets-section" style="padding: 6px 12px; background: #374151; color: #e5e7eb; border-radius: 6px; text-decoration: none; font-size: 13px;">{{ num }}</a>
+            {% endif %}
+          {% endfor %}
+
+          <!-- Next & Last Buttons -->
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}#assets-section" style="padding: 6px 12px; background: #374151; color: #ffffff; border-radius: 6px; text-decoration: none; font-size: 13px;">Next</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}#assets-section" style="padding: 6px 10px; background: #374151; color: #ffffff; border-radius: 6px; text-decoration: none; font-size: 13px;">Last &raquo;</a>
+          {% else %}
+            <span style="padding: 6px 12px; background: #111827; color: #4b5563; border-radius: 6px; font-size: 13px; cursor: not-allowed;">Next</span>
+            <span style="padding: 6px 10px; background: #111827; color: #4b5563; border-radius: 6px; font-size: 13px; cursor: not-allowed;">Last &raquo;</span>
+          {% endif %}
+
+        </nav>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-container">
+      <div class="hero-badge">
+        <span class="badge-dot"></span> Multi-Currency & Cross-Asset Engine v2.0
+      </div>
+
+      <h1 class="hero-title">
+        Master Your Global Portfolio in <span class="text-gradient">Any Currency</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Track stocks, ETFs, crypto, real estate, and forex across international markets. Seamless real-time currency conversion and tax-aware gain/loss reporting in one dark-mode dashboard.
+      </p>
+
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" id="heroSignupBtn">
+          Get Started Now <i class="fa-solid fa-arrow-right"></i>
+        </button>
+        <button class="btn btn-secondary btn-lg" id="heroDemoBtn">
+          <i class="fa-solid fa-play-circle"></i> View Live Demo
+        </button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-item">
+          <span class="stat-value">150+</span>
+          <span class="stat-label">Supported Currencies</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-value">45+</span>
+          <span class="stat-label">Global Stock Exchanges</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-value">$12.4B+</span>
+          <span class="stat-label">Assets Tracked</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard Preview Section -->
+  <section class="preview-section" id="preview">
+    <div class="section-container">
+      <div class="section-header">
+        <h2>Unified Dashboard Preview</h2>
+        <p>Switch base display currencies on the fly and monitor automated FX adjustments.</p>
+      </div>
+
+      <div class="dashboard-card">
+        <div class="dash-topbar">
+          <div class="dash-title-group">
+            <span class="dash-title">Total Portfolio Net Worth</span>
+            <span class="dash-status"><i class="fa-solid fa-circle"></i> Live FX Updated</span>
+          </div>
+
+          <div class="currency-selector-group">
+            <span class="selector-label">Base Currency:</span>
+            <div class="currency-pills">
+              <button class="pill-btn active" data-curr="USD">$ USD</button>
+              <button class="pill-btn" data-curr="EUR">€ EUR</button>
+              <button class="pill-btn" data-curr="GBP">£ GBP</button>
+              <button class="pill-btn" data-curr="JPY">¥ JPY</button>
+              <button class="pill-btn" data-curr="INR">₹ INR</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-body">
+          <div class="value-display">
+            <h3 class="total-amount" id="totalValue">$248,930.50</h3>
+            <div class="gain-badge positive" id="totalGain">
+              <i class="fa-solid fa-arrow-trend-up"></i> +$14,210.80 (+6.05%) <span class="timeframe">All Time</span>
+            </div>
+          </div>
+
+          <div class="asset-grid">
+            <div class="asset-card">
+              <div class="asset-head">
+                <div class="asset-info">
+                  <div class="asset-icon us-stock"><i class="fa-solid fa-chart-pie"></i></div>
+                  <div>
+                    <span class="asset-name">US Tech Growth (NASDAQ)</span>
+                    <span class="asset-sub">Native: USD</span>
+                  </div>
+                </div>
+                <span class="asset-weight">45%</span>
+              </div>
+              <div class="asset-amount" id="valUsTech">$112,018.72</div>
+            </div>
+
+            <div class="asset-card">
+              <div class="asset-head">
+                <div class="asset-info">
+                  <div class="asset-icon eu-stock"><i class="fa-solid fa-euro-sign"></i></div>
+                  <div>
+                    <span class="asset-name">European Dividend Leaders</span>
+                    <span class="asset-sub">Native: EUR (€45,200)</span>
+                  </div>
+                </div>
+                <span class="asset-weight">20%</span>
+              </div>
+              <div class="asset-amount" id="valEuStock">$49,786.10</div>
+            </div>
+
+            <div class="asset-card">
+              <div class="asset-head">
+                <div class="asset-info">
+                  <div class="asset-icon uk-stock"><i class="fa-solid fa-sterling-sign"></i></div>
+                  <div>
+                    <span class="asset-name">UK FTSE Bluechips</span>
+                    <span class="asset-sub">Native: GBP (£28,500)</span>
+                  </div>
+                </div>
+                <span class="asset-weight">15%</span>
+              </div>
+              <div class="asset-amount" id="valUkStock">$37,339.58</div>
+            </div>
+
+            <div class="asset-card">
+              <div class="asset-head">
+                <div class="asset-info">
+                  <div class="asset-icon crypto"><i class="fa-solid fa-cube"></i></div>
+                  <div>
+                    <span class="asset-name">Crypto (BTC & ETH)</span>
+                    <span class="asset-sub">Native: USD</span>
+                  </div>
+                </div>
+                <span class="asset-weight">20%</span>
+              </div>
+              <div class="asset-amount" id="valCrypto">$49,786.10</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features-section" id="features">
+    <div class="section-container">
+      <div class="section-header">
+        <h2>Designed for Modern Global Investors</h2>
+        <p>Eliminate currency confusion with tools built for multi-market strategies.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fa-solid fa-coins"></i></div>
+          <h3>Auto FX Adjustments</h3>
+          <p>Separate true investment performance from currency fluctuations with automated historical FX rate benchmarking.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fa-solid fa-globe"></i></div>
+          <h3>Global Asset Coverage</h3>
+          <p>Consolidate equities, bonds, cryptocurrencies, cash reserves, and real estate across dozens of countries into one dashboard.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+          <h3>Multi-Country Tax Reports</h3>
+          <p>Generate detailed realized and unrealized gain reports tailored for multi-jurisdictional tax reporting and compliance.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+          <h3>Bank-Grade Encryption</h3>
+          <p>Your privacy comes first. End-to-end 256-bit encryption safeguards all financial data with optional read-only access.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Market Coverage -->
+  <section class="coverage-section" id="coverage">
+    <div class="section-container">
+      <div class="coverage-box">
+        <div class="coverage-text">
+          <h2>Seamless Integration Across Major Exchanges</h2>
+          <p>Sync portfolios seamlessly from US, European, Asian, and UK brokerages without friction.</p>
+        </div>
+        <div class="market-tags">
+          <span class="tag">NYSE</span>
+          <span class="tag">NASDAQ</span>
+          <span class="tag">LSE</span>
+          <span class="tag">XETRA</span>
+          <span class="tag">TSE (Tokyo)</span>
+          <span class="tag">HKEX</span>
+          <span class="tag">NSE (India)</span>
+          <span class="tag">ASX</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner -->
+  <section class="cta-section">
+    <div class="section-container">
+      <div class="cta-box">
+        <h2>Start Tracking Your Global Wealth Today</h2>
+        <p>Join thousands of investors streamlining their international portfolios.</p>
+        <button class="btn btn-primary btn-lg" id="ctaSignupBtn">Create Your Account</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <a href="#" class="logo">
+          <div class="logo-icon"><i class="fa-solid fa-chart-line"></i></div>
+          <span class="logo-text">Omni<span>Invest</span></span>
+        </a>
+        <p>Smart multi-currency portfolio tracking for global investors.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="link-col">
+          <h4>Product</h4>
+          <a href="#features">Features</a>
+          <a href="#preview">Preview</a>
+          <a href="#coverage">Exchanges</a>
+        </div>
+        <div class="link-col">
+          <h4>Legal</h4>
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Service</a>
+          <a href="#">Security</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 OmniInvest Inc. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-container">
+      <button class="modal-close" id="closeModal">&times;</button>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabSignin">Sign In</button>
+        <button class="auth-tab" id="tabSignup">Create Account</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="formSignin" class="auth-form active">
+        {% csrf_token %}
+        <h3 class="form-title">Welcome back</h3>
+        <p class="form-sub">Access your multi-currency global portfolio.</p>
+
+        <div class="form-group">
+          <label for="signinEmail">Email Address</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-envelope"></i>
+            <input type="email" id="signinEmail" name="email" placeholder="name@example.com" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="signinPassword">Password</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="signinPassword" name="password" placeholder="••••••••" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Sign In to Dashboard</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="formSignup" class="auth-form">
+        {% csrf_token %}
+        <h3 class="form-title">Create Free Account</h3>
+        <p class="form-sub">Track assets across all global currencies.</p>
+
+        <div class="form-group">
+          <label for="signupName">Full Name</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-user"></i>
+            <input type="text" id="signupName" name="name" placeholder="Alex Morgan" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="signupEmail">Email Address</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-envelope"></i>
+            <input type="email" id="signupEmail" name="email" placeholder="name@example.com" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="signupBaseCurrency">Primary Display Currency</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-globe"></i>
+            <select id="signupBaseCurrency" name="base_currency" required>
+              <option value="USD">USD - US Dollar ($)</option>
+              <option value="EUR">EUR - Euro (€)</option>
+              <option value="GBP">GBP - British Pound (£)</option>
+              <option value="JPY">JPY - Japanese Yen (¥)</option>
+              <option value="INR">INR - Indian Rupee (₹)</option>
+              <option value="CAD">CAD - Canadian Dollar ($)</option>
+              <option value="AUD">AUD - Australian Dollar ($)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="signupPassword">Password</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="signupPassword" name="password" placeholder="Minimum 8 characters" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Start Free Trial</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile Image Upload Modal -->
+  <div class="modal-overlay" id="avatarModal">
+    <div class="modal-container">
+      <button class="modal-close" id="closeAvatarModal">&times;</button>
+      <h3 class="form-title">Profile Picture</h3>
+      <p class="form-sub">Upload JPG, PNG, or WEBP (Max 5MB)</p>
+
+      <div style="text-align: center; margin: 1.5rem 0;">
+        <img id="avatarPreview" 
+             src="{{ user.profile.avatar.url|default:'/media/profile_images/default.png' }}" 
+             style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 3px solid #2563eb;">
+        <div id="avatarError" style="color: #ef4444; font-size: 0.85rem; display: none; margin-top: 0.5rem; font-weight: 500;"></div>
+      </div>
+
+      <form id="avatarForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="avatarInput">Select Image File</label>
+          <div class="input-wrapper">
+            <input type="file" id="avatarInput" name="avatar" accept="image/jpeg,image/png,image/webp" required style="padding-left: 0.75rem;">
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 1.25rem;">
+          <button type="submit" class="btn btn-primary btn-full">Save Image</button>
+          <button type="button" class="btn btn-secondary" id="btnRemoveAvatar">Remove</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Server Context Data -->
+  <script>
+    window.SERVER_DATA = {
+      isAuthenticated: {{ user.is_authenticated|yesno:"true,false" }},
+      baseCurrency: "{{ base_currency }}",
+      assets: {{ user_assets|safe }}
+    };
+  </script>
+  <!-- Django Static JS Link -->
+  <script src="{% static 'portfolio/script.js' %}"></script>
+</body>
+</html>
